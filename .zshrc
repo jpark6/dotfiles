@@ -233,10 +233,27 @@ alias vz='vi ~/.zshrc'
 alias sz='source ~/.zshrc'
 alias vv='vi ~/.config/nvim/init.lua'
 alias vt='vi ~/.tmux.conf'
-alias ls='eza --icons --git'
+# eza의 -t는 --time FIELD라서 ls처럼 -t(최신순 정렬)를 쓰면 에러 → --sort=modified로 변환
+unalias ls 2>/dev/null
+function ls {
+  local -a args
+  local a t=0 r=0
+  for a in "$@"; do [[ $a == -[^-]* && $a == *t* ]] && t=1; done
+  for a in "$@"; do
+    if (( t )) && [[ $a == -[^-]* ]]; then
+      [[ $a == *r* ]] && r=1
+      a=${a//[tr]/}
+      [[ $a == - ]] && continue
+    fi
+    args+=("$a")
+  done
+  # eza의 modified는 오래된 순이라 ls -t(최신순)에 맞추려면 -r 필요
+  (( t )) && { (( r )) && args+=(--sort=modified) || args+=(--sort=modified -r) }
+  eza --icons --git "${args[@]}"
+}
 alias sl=ls
-alias ll='eza -lgh --icons --git'
-alias la='eza -ahg --icons --git'
+alias ll='ls -lgh'
+alias la='ls -ahg'
 alias lstr="eza -lgha --icons --git --sort=modified"
 alias tree='ls --tree'
 alias vi=nvim
@@ -346,3 +363,11 @@ fi
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 # [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+
+# pnpm
+export PNPM_HOME='/Users/bspark/Library/pnpm'
+case ":$PATH:" in
+  ":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end
